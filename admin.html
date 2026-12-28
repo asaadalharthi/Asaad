@@ -27,10 +27,12 @@ async function load(){A.innerHTML='<p style="text-align:center;margin-top:60px">
 try{r=await rpc('admin_list',{p_pass:PASS})}catch(e){loginUI('تعذّر الاتصال، تحقق من الإنترنت');return}
 if(r.status!='ok'){PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI('كلمة السر غير صحيحة أو الحساب مقفل مؤقتاً');return}
 try{sessionStorage.setItem('adm',PASS)}catch(e){}ROWS=r.rows||[];if(r.now)SOFF=Date.parse(r.now)-Date.now();try{const f=await rpc('admin_feedback',{p_pass:PASS});FB=f.status=='ok'?f.rows:[]}catch(e){FB=[]}try{const q=await rpc('admin_announcements',{p_pass:PASS});ANNL=q.status=='ok'?q.rows:[]}catch(e){ANNL=[]}try{SET=await rpc('get_settings',{})||{}}catch(e){SET={}}drawTab()}
-function draw(){const c={all:ROWS.length,trial:0,paid:0,expired:0,blocked:0};ROWS.forEach(r=>c[kind(r)]++);
-const lab={all:'الكل',trial:'تجربة',paid:'مدفوع',expired:'منتهي',blocked:'موقوف'};
-const list=ROWS.filter(r=>(FLT=='all'||kind(r)==FLT)&&(!QS||r.phone.includes(QS)));
+function draw(){const c={all:ROWS.length,trial:0,paid:0,expired:0,blocked:0,dup:0};ROWS.forEach(r=>{c[kind(r)]++;if(r.dev_n>1)c.dup++});
+const lab={all:'الكل',trial:'تجربة',paid:'مدفوع',expired:'منتهي',blocked:'موقوف',dup:'⚠️ جهاز مكرر'};
+const onlineL=ROWS.filter(r=>onl(r.last_seen)).sort((a,b)=>Date.parse(b.last_seen)-Date.parse(a.last_seen));
+const list=ROWS.filter(r=>(FLT=='all'||(FLT=='dup'?r.dev_n>1:kind(r)==FLT))&&(!QS||r.phone.includes(QS)));
 A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>by: Asaad Alharthi</div>${tabs()}
+<div class=row id=onl style="border:2px solid var(--ok)"><b>🟢 متصلون الآن (${onlineL.length})</b><div id=onll style="margin-top:6px"></div></div>
 <div class=stats><div class=st><b>${c.all}</b><span>الإجمالي</span></div><div class=st><b>${c.paid}</b><span>مدفوع</span></div><div class=st><b>${c.trial}</b><span>تجربة</span></div><div class=st><b>${c.expired}</b><span>منتهي</span></div><div class=st><b>${ROWS.filter(r=>onl(r.last_seen)).length}</b><span>🟢 متصل</span></div></div>
 <div class=top><button id=rf class=g>🔄 تحديث</button><button id=lo class=g>خروج</button></div>
 <input id=q placeholder="بحث برقم الجوال" inputmode=numeric value="${QS}"><div class=chips>${Object.keys(lab).map(k=>`<span class="chip ${FLT==k?'on':''}" data-k=${k}>${lab[k]} (${c[k]})</span>`).join('')}</div><div id=lst></div>`;
@@ -39,7 +41,7 @@ if(!list.length)L.innerHTML='<p style="opacity:.7;text-align:center">لا توج
 list.forEach(r=>{const k=kind(r),d=document.createElement('div');d.className='row';
 const days=x=>Math.max(0,Math.ceil((Date.parse(x)-Date.now())/864e5));
 const b={paid:'🟢 مدفوع حتى '+fd(r.paid_until)+' (باقي '+(r.paid_until?days(r.paid_until):0)+' يوماً)',trial:'🟡 تجربة حتى '+fd(r.trial_ends)+' (باقي '+days(r.trial_ends)+' يوماً)',expired:'🔴 منتهي — انتهى '+fd(Math.max(Date.parse(r.trial_ends),r.paid_until?Date.parse(r.paid_until):0)),blocked:'⛔ موقوف'}[k];
-d.innerHTML=`<div class=ph>${r.phone}</div><div class=badge></div><div class=badge style="opacity:.65;font-size:12px">سجّل: ${fd(r.created_at)} </div><div class=badge style="font-size:13px">${onl(r.last_seen)?'🟢 متصل الآن':'⚪ آخر ظهور: '+ago(r.last_seen)}</div><div class=acts></div>`;
+d.innerHTML=`<div class=ph>${r.phone}</div><div class=badge></div><div class=badge style="opacity:.65;font-size:12px">سجّل: ${fd(r.created_at)} </div><div class=badge style="font-size:13px">${onl(r.last_seen)?'🟢 متصل الآن':'⚪ آخر ظهور: '+ago(r.last_seen)}</div>${r.dev?`<div class=badge style="font-size:12px;opacity:.75">📱 جهاز: <span dir=ltr>${r.dev}</span>${r.dev_n>1?` <b style="color:var(--no)">⚠️ ${r.dev_n} أرقام على نفس الجهاز</b>`:''}</div>`:''}<div class=acts></div>`;
 d.querySelector('.badge').textContent=b;const ac=d.querySelector('.acts');
 const mk=(t,cls,fn)=>{const x=document.createElement('button');x.textContent=t;x.className=cls||'';x.onclick=fn;ac.appendChild(x)};
 mk('✅ تفعيل شهرين','',()=>act('admin_extend',{p_phone:r.phone,p_days:60},'تم تفعيل شهرين'));
@@ -48,6 +50,8 @@ mk(r.status=='blocked'?'إلغاء الإيقاف':'⛔ إيقاف','g',()=>act(
 const w=document.createElement('a');w.className='btn wa';w.textContent='💬 واتساب';w.href='https://wa.me/'+r.phone;w.target='_blank';w.rel='noopener';ac.appendChild(w);
 mk('🔑 رقم سري','g',()=>resetPin(r.phone));mk('🗑','rd',()=>{if(confirm('حذف '+r.phone+' نهائياً؟ سيحتاج لتسجيل جديد وتبدأ تجربته من جديد.'))act('admin_delete',{p_phone:r.phone},'تم الحذف')});
 L.appendChild(d)});
+const OL=document.getElementById('onll');if(!onlineL.length)OL.innerHTML='<span style="opacity:.7">لا أحد متصل الآن</span>';
+onlineL.forEach(r=>{const e=document.createElement('div');e.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--card)';const k=kind(r);e.innerHTML='<span dir=ltr style="font-weight:700"></span><span style="font-size:12px;opacity:.75;flex:1;text-align:start"></span>';e.children[0].textContent=r.phone;e.children[1].textContent={paid:'🟢 مدفوع',trial:'🟡 تجربة',expired:'🔴 منتهي',blocked:'⛔ موقوف'}[k]+' · '+ago(r.last_seen);const w=document.createElement('a');w.className='btn wa';w.textContent='💬';w.href='https://wa.me/'+r.phone;w.target='_blank';w.rel='noopener';e.appendChild(w);OL.appendChild(e)});
 document.getElementById('rf').onclick=load;document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};
 document.getElementById('q').oninput=e=>{QS=e.target.value.replace(/\D/g,'');draw();const q=document.getElementById('q');q.focus();q.setSelectionRange(QS.length,QS.length)};
 document.querySelectorAll('.chip').forEach(x=>x.onclick=()=>{FLT=x.dataset.k;draw()});bindTabs()}
