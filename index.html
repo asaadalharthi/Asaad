@@ -300,4 +300,9 @@ TR.unshift([/تجربة مجانية (\d+) (?:يوماً|أيام)/g,'$1-day fre
 
 TR.unshift([/اختر المستوى/g,'Choose a level'],[/Level (\d) — اختر القسم/g,'Level $1 — Choose a section'],[/↩ تغيير المستوى/g,'↩ Change level'],[/(\d+) سؤال · P&P \+ Equipment/g,'$1 questions · P&P + Equipment'],[/(\d+) سؤال · P&P$/g,'$1 questions · P&P'],[/قريباً بإذن الله/g,'Coming soon, God willing'],[/^قريباً$/g,'Coming soon']);
 landing();
+
+/* heartbeat: يُحدّث «آخر ظهور» كل دقيقة أثناء فتح التطبيق */
+(function(){const ping=()=>{try{if(DEMO||document.hidden)return;const s=lsget();if(!s||!s.phone||!s.pin)return;
+fetch(CFG.URL+'/rest/v1/rpc/app_ping',{method:'POST',headers:HDR(),body:JSON.stringify({p_phone:s.phone,p_pin:s.pin})}).catch(()=>{})}catch(e){}};
+setInterval(ping,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});setTimeout(ping,4000)})();
 </script></body></html>
