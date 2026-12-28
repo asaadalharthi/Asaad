@@ -44,7 +44,7 @@ mk('✅ تفعيل شهرين','',()=>act('admin_extend',{p_phone:r.phone,p_days
 mk('+ شهر','g',()=>act('admin_extend',{p_phone:r.phone,p_days:30},'تمت إضافة شهر'));
 mk(r.status=='blocked'?'إلغاء الإيقاف':'⛔ إيقاف','g',()=>act('admin_set_status',{p_phone:r.phone,p_status:r.status=='blocked'?'active':'blocked'},'تم التحديث'));
 const w=document.createElement('a');w.className='btn wa';w.textContent='💬 واتساب';w.href='https://wa.me/'+r.phone;w.target='_blank';w.rel='noopener';ac.appendChild(w);
-mk('🗑','rd',()=>{if(confirm('حذف '+r.phone+' نهائياً؟ سيحتاج لتسجيل جديد وتبدأ تجربته من جديد.'))act('admin_delete',{p_phone:r.phone},'تم الحذف')});
+mk('🔑 رقم سري','g',()=>resetPin(r.phone));mk('🗑','rd',()=>{if(confirm('حذف '+r.phone+' نهائياً؟ سيحتاج لتسجيل جديد وتبدأ تجربته من جديد.'))act('admin_delete',{p_phone:r.phone},'تم الحذف')});
 L.appendChild(d)});
 document.getElementById('rf').onclick=load;document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};
 document.getElementById('q').oninput=e=>{QS=e.target.value.replace(/\D/g,'');draw();const q=document.getElementById('q');q.focus();q.setSelectionRange(QS.length,QS.length)};
@@ -69,6 +69,14 @@ const w=document.createElement('a');w.className='btn wa';w.textContent='💬 ر�
 mk('🗑','rd',()=>{if(confirm('حذف هذه الرسالة؟'))act('admin_feedback_delete',{p_id:x.id},'تم الحذف')});L.appendChild(d)});
 document.getElementById('rf').onclick=load;document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};
 document.querySelectorAll('.chip').forEach(x=>x.onclick=()=>{FF=x.dataset.k;drawFb()});bindTabs()}
+
+async function resetPin(phone){if(!confirm('إعادة تعيين الرقم السري للمشترك '+phone+'؟ (لا تتأثر تجربته أو اشتراكه)'))return;
+const u=new Uint32Array(1);crypto.getRandomValues(u);const pin=String(100000+u[0]%900000);
+try{const r=await rpc('admin_reset_pin',{p_pass:PASS,p_phone:phone,p_pin:pin});if(r.status=='denied'){loginUI('انتهت الجلسة، ادخل كلمة السر');return}if(r.status!='ok'){toast('تعذّر: '+r.status);return}}catch(e){toast('تعذّر الاتصال');return}
+const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px';
+const msg='رقمك السري المؤقت لتطبيق IWCF Level 3: '+pin+'\nادخل به ثم غيّره من: المزيد ← حسابي ← تغيير الرقم السري.';
+o.innerHTML='<div style="background:var(--bg);color:var(--fg);border-radius:18px;padding:18px;max-width:380px;width:100%;text-align:center"><b>الرقم السري المؤقت للمشترك</b><div dir=ltr style="margin:4px 0">'+phone+'</div><div dir=ltr style="font-size:42px;font-weight:800;letter-spacing:6px;margin:8px 0">'+pin+'</div><div style="font-size:13px;opacity:.7;margin-bottom:10px">أرسله لصاحب الرقم نفسه فقط (بعد التأكد من هويته)</div><div class=acts style="justify-content:center"><a class="btn wa" target=_blank rel=noopener href="https://wa.me/'+phone+'?text='+encodeURIComponent(msg)+'">💬 إرسال عبر واتساب</a><button class=g id=cpb>📋 نسخ</button><button class=g id=clb>إغلاق</button></div></div>';
+document.body.appendChild(o);document.getElementById('clb').onclick=()=>o.remove();document.getElementById('cpb').onclick=()=>{try{navigator.clipboard.writeText(pin);toast('تم النسخ')}catch(e){}}}
 async function act(fn,args,okMsg){try{const r=await rpc(fn,{p_pass:PASS,...args});if(r.status=='ok'){toast('✅ '+okMsg);await load()}else if(r.status=='denied'){loginUI('انتهت الجلسة، ادخل كلمة السر')}else toast('تعذّر: '+r.status)}catch(e){toast('تعذّر الاتصال')}}
 PASS?load():loginUI();
 </script><div class=ft>by: Asaad Alharthi</div></body></html>
