@@ -23,10 +23,13 @@ const kind=r=>{const n=Date.now();if(r.status=='blocked')return'blocked';if(r.pa
 const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
 function loginUI(m){A.innerHTML='<h1>🔐 لوحة الإدارة</h1><div class=sub>by: Asaad Alharthi</div><input id=pw type=password placeholder="كلمة سر الإدارة" autocomplete=current-password><div id=msg></div><button id=go style="width:100%">دخول</button>';
 document.getElementById('msg').textContent=m||'';const go=()=>{PASS=pw.value;load()};document.getElementById('go').onclick=go;pw.onkeydown=e=>{if(e.key=='Enter')go()}}
-async function load(){A.innerHTML='<p style="text-align:center;margin-top:60px">جارٍ التحميل...</p>';let r;
-try{r=await rpc('admin_list',{p_pass:PASS})}catch(e){loginUI('تعذّر الاتصال، تحقق من الإنترنت');return}
+let LOADING=false;
+async function load(silent){if(LOADING)return;LOADING=true;try{await load2(silent)}finally{LOADING=false}}
+async function load2(silent){if(!silent)A.innerHTML='<p style="text-align:center;margin-top:60px">جارٍ التحميل...</p>';let r;
+try{r=await rpc('admin_list',{p_pass:PASS})}catch(e){try{await new Promise(z=>setTimeout(z,1200));r=await rpc('admin_list',{p_pass:PASS})}catch(e2){if(silent)return;loginUI('تعذّر الاتصال، تحقق من الإنترنت');return}}
+if(silent&&r.status!='ok')return;
 if(r.status!='ok'){PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI('كلمة السر غير صحيحة أو الحساب مقفل مؤقتاً');return}
-try{sessionStorage.setItem('adm',PASS)}catch(e){}ROWS=r.rows||[];if(r.now)SOFF=Date.parse(r.now)-Date.now();try{const f=await rpc('admin_feedback',{p_pass:PASS});FB=f.status=='ok'?f.rows:[]}catch(e){FB=[]}try{const q=await rpc('admin_announcements',{p_pass:PASS});ANNL=q.status=='ok'?q.rows:[]}catch(e){ANNL=[]}try{SET=await rpc('get_settings',{})||{}}catch(e){SET={}}drawTab()}
+try{sessionStorage.setItem('adm',PASS)}catch(e){}ROWS=r.rows||[];if(r.now)SOFF=Date.parse(r.now)-Date.now();if(silent){const y=scrollY;drawTab();scrollTo(0,y);return}try{const f=await rpc('admin_feedback',{p_pass:PASS});FB=f.status=='ok'?f.rows:[]}catch(e){FB=[]}try{const q=await rpc('admin_announcements',{p_pass:PASS});ANNL=q.status=='ok'?q.rows:[]}catch(e){ANNL=[]}try{SET=await rpc('get_settings',{})||{}}catch(e){SET={}}drawTab()}
 function draw(){const c={all:ROWS.length,trial:0,paid:0,expired:0,blocked:0,dup:0};ROWS.forEach(r=>{c[kind(r)]++;if(r.dev_n>1)c.dup++});
 const lab={all:'الكل',trial:'تجربة',paid:'مدفوع',expired:'منتهي',blocked:'موقوف',dup:'⚠️ جهاز مكرر'};
 const onlineL=ROWS.filter(r=>onl(r.last_seen)).sort((a,b)=>Date.parse(b.last_seen)-Date.parse(a.last_seen));
@@ -52,7 +55,7 @@ mk('🔑 رقم سري','g',()=>resetPin(r.phone));mk('🗑','rd',()=>{if(confir
 L.appendChild(d)});
 const OL=document.getElementById('onll');if(!onlineL.length)OL.innerHTML='<span style="opacity:.7">لا أحد متصل الآن</span>';
 onlineL.forEach(r=>{const e=document.createElement('div');e.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--card)';const k=kind(r);e.innerHTML='<span dir=ltr style="font-weight:700"></span><span style="font-size:12px;opacity:.75;flex:1;text-align:start"></span>';e.children[0].textContent=r.phone;e.children[1].textContent={paid:'🟢 مدفوع',trial:'🟡 تجربة',expired:'🔴 منتهي',blocked:'⛔ موقوف'}[k]+' · '+ago(r.last_seen);const w=document.createElement('a');w.className='btn wa';w.textContent='💬';w.href='https://wa.me/'+r.phone;w.target='_blank';w.rel='noopener';e.appendChild(w);OL.appendChild(e)});
-document.getElementById('rf').onclick=load;document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};
+document.getElementById('rf').onclick=()=>load();document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};
 document.getElementById('q').oninput=e=>{QS=e.target.value.replace(/\D/g,'');draw();const q=document.getElementById('q');q.focus();q.setSelectionRange(QS.length,QS.length)};
 document.querySelectorAll('.chip').forEach(x=>x.onclick=()=>{FLT=x.dataset.k;draw()});bindTabs()}
 
@@ -74,7 +77,7 @@ const ac=d.querySelector('.acts');const mk=(t,cls,fn)=>{const b=document.createE
 mk(x.handled?'↩ إعادة فتح':'✔ تمت المعالجة','',()=>act('admin_feedback_set',{p_id:x.id,p_handled:!x.handled},'تم التحديث'));
 const w=document.createElement('a');w.className='btn wa';w.textContent='💬 رد واتساب';w.href='https://wa.me/'+x.phone;w.target='_blank';w.rel='noopener';ac.appendChild(w);
 mk('🗑','rd',()=>{if(confirm('حذف هذه الرسالة؟'))act('admin_feedback_delete',{p_id:x.id},'تم الحذف')});L.appendChild(d)});
-document.getElementById('rf').onclick=load;document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};
+document.getElementById('rf').onclick=()=>load();document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};
 document.querySelectorAll('.chip').forEach(x=>x.onclick=()=>{FF=x.dataset.k;drawFb()});bindTabs()}
 
 async function resetPin(phone){if(!confirm('إعادة تعيين الرقم السري للمشترك '+phone+'؟ (لا تتأثر تجربته أو اشتراكه)'))return;
@@ -120,5 +123,5 @@ mt1.onclick=()=>{if(confirm(m?'إنهاء وضع الصيانة وإعادة ف�
 mt2.onclick=()=>save(m,'تم حفظ الرسالة');mt3.onclick=()=>{mtx.value=DEFMSG};tds.onclick=()=>save(m,'تم حفظ المدة');bindTabs()}
 async function act(fn,args,okMsg){try{const r=await rpc(fn,{p_pass:PASS,...args});if(r.status=='ok'){toast('✅ '+okMsg);await load()}else if(r.status=='denied'){loginUI('انتهت الجلسة، ادخل كلمة السر')}else toast('تعذّر: '+r.status)}catch(e){toast('تعذّر الاتصال')}}
 PASS?load():loginUI();
-setInterval(()=>{if(PASS&&TAB=='sub'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&typeof load=='function')load()},30000);
+setInterval(()=>{if(PASS&&TAB=='sub'&&!document.hidden&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))load(true)},30000);
 </script><div class=ft>by: Asaad Alharthi</div></body></html>
