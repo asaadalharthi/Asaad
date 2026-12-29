@@ -15,7 +15,8 @@ button,.btn{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weig
 const CFG={URL:'https://yiaddzwsedkvcxwclule.supabase.co',KEY:'sb_publishable_IaqqLEFz1PjX3udF0rFJHw_y3JWP9ih',DAYS:60};
 const A=document.getElementById('app');let PASS='',ROWS=[],FB=[],ANNL=[],SET={},FLT='all',QS='',TAB='sub',FF='new';
 try{PASS=sessionStorage.getItem('adm')||''}catch(e){}
-async function rpc(fn,args){const r=await fetch(CFG.URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.KEY,...(CFG.KEY.startsWith('eyJ')?{Authorization:'Bearer '+CFG.KEY}:{})},body:JSON.stringify(args)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
+async function rpc(fn,args){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);let r;try{r=await fetch(CFG.URL+'/rest/v1/rpc/'+fn,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',apikey:CFG.KEY,...(CFG.KEY.startsWith('eyJ')?{Authorization:'Bearer '+CFG.KEY}:{})},body:JSON.stringify(args)})}finally{clearTimeout(tm)}if(!r.ok)throw new Error('http '+r.status);return r.json()}
+let LUT=0,LUE=false;function lu(){const e=document.getElementById('lu');if(!e)return;const d=new Date(LUT);e.textContent=(LUT?'آخر تحديث '+d.toLocaleTimeString('en-GB'):'')+(LUE?' ⚠️ تعذّر آخر تحديث':'')}
 let SNOW=Date.now(),SOFF=0;const onl=t=>t&&(Date.now()+SOFF-Date.parse(t))<150000;
 const ago=t=>{if(!t)return'—';const m=Math.floor((Date.now()+SOFF-Date.parse(t))/6e4);if(m<1)return'الآن';const u=(n,o,t,f,p)=>n==1?'منذ '+o:n==2?'منذ '+t:'منذ '+n+' '+(n<=10?f:p);if(m<60)return u(m,'دقيقة','دقيقتين','دقائق','دقيقة');const h=Math.floor(m/60);if(h<24)return u(h,'ساعة','ساعتين','ساعات','ساعة');const d=Math.floor(h/24);return d==1?'أمس':'منذ '+d+' يوماً'};
 const fd=i=>new Date(i).toLocaleDateString('ar',{day:'numeric',month:'short',year:'numeric'});
@@ -26,15 +27,15 @@ document.getElementById('msg').textContent=m||'';const go=()=>{PASS=pw.value;loa
 let LOADING=false;
 async function load(silent){if(LOADING)return;LOADING=true;try{await load2(silent)}finally{LOADING=false}}
 async function load2(silent){if(!silent)A.innerHTML='<p style="text-align:center;margin-top:60px">جارٍ التحميل...</p>';let r;
-try{r=await rpc('admin_list',{p_pass:PASS})}catch(e){try{await new Promise(z=>setTimeout(z,1200));r=await rpc('admin_list',{p_pass:PASS})}catch(e2){if(silent)return;loginUI('تعذّر الاتصال، تحقق من الإنترنت');return}}
-if(silent&&r.status!='ok')return;
+try{r=await rpc('admin_list',{p_pass:PASS})}catch(e){try{await new Promise(z=>setTimeout(z,1200));r=await rpc('admin_list',{p_pass:PASS})}catch(e2){if(silent){LUE=true;lu();return}loginUI('تعذّر الاتصال، تحقق من الإنترنت');return}}
+if(silent&&r.status!='ok'){LUE=true;lu();return}
 if(r.status!='ok'){PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI('كلمة السر غير صحيحة أو الحساب مقفل مؤقتاً');return}
-try{sessionStorage.setItem('adm',PASS)}catch(e){}ROWS=r.rows||[];if(r.now)SOFF=Date.parse(r.now)-Date.now();if(silent){const y=scrollY;drawTab();scrollTo(0,y);return}try{const f=await rpc('admin_feedback',{p_pass:PASS});FB=f.status=='ok'?f.rows:[]}catch(e){FB=[]}try{const q=await rpc('admin_announcements',{p_pass:PASS});ANNL=q.status=='ok'?q.rows:[]}catch(e){ANNL=[]}try{SET=await rpc('get_settings',{})||{}}catch(e){SET={}}drawTab()}
+try{sessionStorage.setItem('adm',PASS)}catch(e){}ROWS=r.rows||[];if(r.now)SOFF=Date.parse(r.now)-Date.now();LUT=Date.now();LUE=false;if(silent){const y=scrollY;drawTab();scrollTo(0,y);lu();return}try{const f=await rpc('admin_feedback',{p_pass:PASS});FB=f.status=='ok'?f.rows:[]}catch(e){FB=[]}try{const q=await rpc('admin_announcements',{p_pass:PASS});ANNL=q.status=='ok'?q.rows:[]}catch(e){ANNL=[]}try{SET=await rpc('get_settings',{})||{}}catch(e){SET={}}drawTab();lu()}
 function draw(){const c={all:ROWS.length,trial:0,paid:0,expired:0,blocked:0,dup:0};ROWS.forEach(r=>{c[kind(r)]++;if(r.dev_n>1)c.dup++});
 const lab={all:'الكل',trial:'تجربة',paid:'مدفوع',expired:'منتهي',blocked:'موقوف',dup:'⚠️ جهاز مكرر'};
 const onlineL=ROWS.filter(r=>onl(r.last_seen)).sort((a,b)=>Date.parse(b.last_seen)-Date.parse(a.last_seen));
 const list=ROWS.filter(r=>(FLT=='all'||(FLT=='dup'?r.dev_n>1:kind(r)==FLT))&&(!QS||r.phone.includes(QS)));
-A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>by: Asaad Alharthi</div>${tabs()}
+A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>by: Asaad Alharthi · v3 · <span id=lu></span></div>${tabs()}
 <div class=row id=onl style="border:2px solid var(--ok)"><b>🟢 متصلون الآن (${onlineL.length})</b><div id=onll style="margin-top:6px"></div></div>
 <div class=stats><div class=st><b>${c.all}</b><span>الإجمالي</span></div><div class=st><b>${c.paid}</b><span>مدفوع</span></div><div class=st><b>${c.trial}</b><span>تجربة</span></div><div class=st><b>${c.expired}</b><span>منتهي</span></div><div class=st><b>${ROWS.filter(r=>onl(r.last_seen)).length}</b><span>🟢 متصل</span></div></div>
 <div class=top><button id=rf class=g>🔄 تحديث</button><button id=lo class=g>خروج</button></div>
@@ -65,7 +66,7 @@ function drawTab(){TAB=='fb'?drawFb():TAB=='ann'?drawAnn():TAB=='set'?drawSet():
 function drawFb(){const lab={new:'جديدة',all:'الكل',report:'🚩 بلاغات',feedback:'💬 آراء'};
 const cnt={new:FB.filter(x=>!x.handled).length,all:FB.length,report:FB.filter(x=>x.kind=='report').length,feedback:FB.filter(x=>x.kind=='feedback').length};
 const list=FB.filter(x=>FF=='all'||(FF=='new'&&!x.handled)||x.kind==FF);
-A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>by: Asaad Alharthi</div>${tabs()}<div class=top><button id=rf class=g>🔄 تحديث</button><button id=lo class=g>خروج</button></div><div class=chips>${Object.keys(lab).map(k=>`<span class="chip ${FF==k?'on':''}" data-k=${k}>${lab[k]} (${cnt[k]})</span>`).join('')}</div><div id=lst></div>`;
+A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>by: Asaad Alharthi · v3 · <span id=lu></span></div>${tabs()}<div class=top><button id=rf class=g>🔄 تحديث</button><button id=lo class=g>خروج</button></div><div class=chips>${Object.keys(lab).map(k=>`<span class="chip ${FF==k?'on':''}" data-k=${k}>${lab[k]} (${cnt[k]})</span>`).join('')}</div><div id=lst></div>`;
 const L=document.getElementById('lst');if(!list.length)L.innerHTML='<p style="opacity:.7;text-align:center">لا توجد رسائل</p>';
 list.forEach(x=>{const d=document.createElement('div');d.className='row';
 d.innerHTML=`<div class=ph style="font-size:16px"></div><div class="msgt"></div><div class=meta></div><div class=meta style="margin-bottom:8px"></div><div class=acts></div>`;
@@ -90,7 +91,7 @@ document.body.appendChild(o);document.getElementById('clb').onclick=()=>o.remove
 
 const DEFMSG='نعتذر عن الإزعاج، البرنامج تحت الصيانة حالياً ونعمل على تحسينه من أجلك 💙\nسنعود قريباً بإذن الله بتجربة أفضل.\nشكراً لصبرك وتفهّمك 🌹';
 const FLD='width:100%;padding:12px;font-size:16px;border-radius:12px;border:2px solid var(--card);background:var(--bg);color:var(--fg);margin:6px 0;font-family:inherit';
-const head=()=>`<h1>📊 لوحة الإدارة</h1><div class=sub>by: Asaad Alharthi</div>${tabs()}`;
+const head=()=>`<h1>📊 لوحة الإدارة</h1><div class=sub>by: Asaad Alharthi · v3 · <span id=lu></span></div>${tabs()}`;
 function drawAnn(){
 A.innerHTML=head()+`<div class=row><b>📢 إرسال رسالة / إعلان للمشتركين</b>
 <select id=at style="${FLD}"><option value="all">إلى: جميع المشتركين</option><option value="one">إلى: مشترك محدد (برقمه)</option></select>
