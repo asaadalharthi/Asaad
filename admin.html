@@ -49,7 +49,7 @@ d.innerHTML=`<div class=ph>${r.phone}</div><div class=badge></div><div class=bad
 d.querySelector('.badge').textContent=b;const ac=d.querySelector('.acts');
 const mk=(t,cls,fn)=>{const x=document.createElement('button');x.textContent=t;x.className=cls||'';x.onclick=fn;ac.appendChild(x)};
 mk('✅ تفعيل شهرين','',()=>act('admin_extend',{p_phone:r.phone,p_days:60},'تم تفعيل شهرين'));
-mk('+ شهر','g',()=>act('admin_extend',{p_phone:r.phone,p_days:30},'تمت إضافة شهر'));
+mk('+ شهر','g',()=>act('admin_extend',{p_phone:r.phone,p_days:30},'تمت إضافة شهر')); if(r.paid_until&&Date.parse(r.paid_until)>Date.now())mk('↩ إلغاء الاشتراك','rd',()=>{if(confirm('إلغاء الاشتراك المدفوع لـ '+r.phone+'؟ يرجع حسابه للوضع الطبيعي.'))act('admin_cancel_paid',{p_phone:r.phone},'تم إلغاء الاشتراك')});
 mk(r.status=='blocked'?'إلغاء الإيقاف':'⛔ إيقاف','g',()=>act('admin_set_status',{p_phone:r.phone,p_status:r.status=='blocked'?'active':'blocked'},'تم التحديث'));
 const w=document.createElement('a');w.className='btn wa';w.textContent='💬 واتساب';w.href='https://wa.me/'+r.phone;w.target='_blank';w.rel='noopener';ac.appendChild(w);
 mk('🔑 رقم سري','g',()=>resetPin(r.phone));mk('🗑','rd',()=>{if(confirm('حذف '+r.phone+' نهائياً؟ سيحتاج لتسجيل جديد وتبدأ تجربته من جديد.'))act('admin_delete',{p_phone:r.phone},'تم الحذف')});
