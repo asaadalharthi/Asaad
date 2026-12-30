@@ -60,9 +60,25 @@ document.getElementById('rf').onclick=()=>load();document.getElementById('lo').o
 document.getElementById('q').oninput=e=>{QS=e.target.value.replace(/\D/g,'');draw();const q=document.getElementById('q');q.focus();q.setSelectionRange(QS.length,QS.length)};
 document.querySelectorAll('.chip').forEach(x=>x.onclick=()=>{FLT=x.dataset.k;draw()});bindTabs()}
 
-const tabs=()=>`<div class=tabs><span class="tab ${TAB=='sub'?'on':''}" data-t=sub>👥 المشتركون</span><span class="tab ${TAB=='fb'?'on':''}" data-t=fb>💬 الرسائل (${FB.filter(x=>!x.handled).length})</span><span class="tab ${TAB=='chat'?'on':''}" data-t=chat>🗨️ محادثات${CHL.reduce((s,x)=>s+(+x.unread||0),0)?' ('+CHL.reduce((s,x)=>s+(+x.unread||0),0)+')':''}</span><span class="tab ${TAB=='pay'?'on':''}" data-t=pay>💳 الدفع (${PAYS.filter(x=>x.status=='pending').length})</span><span class="tab ${TAB=='kw'?'on':''}" data-t=kw>🔑 مفتاحية (${KWL.length})</span><span class="tab ${TAB=='ann'?'on':''}" data-t=ann>📢 إعلانات</span><span class="tab ${TAB=='set'?'on':''}" data-t=set>⚙️ إعدادات</span></div>`;
+const tabs=()=>`<div class=tabs><span class="tab ${TAB=='sub'?'on':''}" data-t=sub>👥 المشتركون</span><span class="tab ${TAB=='fb'?'on':''}" data-t=fb>💬 الرسائل (${FB.filter(x=>!x.handled).length})</span><span class="tab ${TAB=='act'?'on':''}" data-t=act>🏆 النشاط</span><span class="tab ${TAB=='chat'?'on':''}" data-t=chat>🗨️ محادثات${CHL.reduce((s,x)=>s+(+x.unread||0),0)?' ('+CHL.reduce((s,x)=>s+(+x.unread||0),0)+')':''}</span><span class="tab ${TAB=='pay'?'on':''}" data-t=pay>💳 الدفع (${PAYS.filter(x=>x.status=='pending').length})</span><span class="tab ${TAB=='kw'?'on':''}" data-t=kw>🔑 مفتاحية (${KWL.length})</span><span class="tab ${TAB=='ann'?'on':''}" data-t=ann>📢 إعلانات</span><span class="tab ${TAB=='set'?'on':''}" data-t=set>⚙️ إعدادات</span></div>`;
 const bindTabs=()=>document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{TAB=t.dataset.t;drawTab()});
 let PAYS=[],KWL=[];
+let ACTR=[],ACTS='mins';
+async function loadAct(){try{const r=await rpc('admin_activity',{p_pass:PASS});ACTR=r.status=='ok'?r.rows:[];ACTR.err=r.status=='ok'?'':(r.status||'error')}catch(e){ACTR=[];ACTR.err='offline'}}
+function fmtMin(m){m=+m||0;const h=Math.floor(m/60);return h?h+' س '+(m%60)+' د':m+' د'}
+function drawAct(){
+A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>بواسطة: أسعد بن سعيد الحارثي · v5 · <span id=lu></span></div>${tabs()}<div class=top><button id=rf class=g>🔄 تحديث</button><button id=lo class=g>خروج</button></div><div id=abody></div>`;
+const B=document.getElementById('abody');
+const S=[['mins','⏱ الأكثر وقتاً'],['days','📅 الأكثر أياماً'],['best','🔥 أطول استمرار'],['cur','⚡ مستمر الآن']];
+B.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px">'+S.map(x=>`<button class="${ACTS==x[0]?'':'g'}" data-s="${x[0]}" style="flex:1;min-width:120px">${x[1]}</button>`).join('')+'</div><div class=sub style="margin-bottom:8px">يُحسب النشاط من لحظة تشغيل ملف activity_setup.sql. كل نبضة ≈ دقيقة والتطبيق مفتوح.</div><div id=al></div>';
+const L=document.getElementById('al');
+if(ACTR.err){L.innerHTML='<div class=row style="color:var(--no)">تعذّر التحميل ('+ACTR.err+'). تأكد أنك شغّلت activity_setup.sql في Supabase.</div>'}
+else if(!ACTR.length){L.innerHTML='<p style="opacity:.7;text-align:center">لا توجد بيانات بعد — تظهر بعد أن يستخدم الأعضاء التطبيق.</p>'}
+else{[...ACTR].sort((x,y)=>(+y[ACTS]||0)-(+x[ACTS]||0)||(+y.mins||0)-(+x.mins||0)).slice(0,25).forEach((x,i)=>{const d=document.createElement('div');d.className='row';
+ const p=document.createElement('div');p.className='ph';p.textContent=(['🥇','🥈','🥉'][i]||'#'+(i+1))+'  📱 '+x.phone+(x.paid_until&&Date.parse(x.paid_until)>Date.now()?'  💳':'');
+ const m=document.createElement('div');m.className='meta';m.textContent='⏱ '+fmtMin(x.mins)+' · 📅 '+x.days+' يوم · 🔥 أطول سلسلة '+x.best+' · ⚡ الحالية '+x.cur+' · آخر نشاط '+x.last_day;d.append(p,m);L.appendChild(d)})}
+B.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ACTS=b.dataset.s;drawAct()});
+document.getElementById('rf').onclick=()=>loadAct().then(drawAct);document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};bindTabs()}
 let CHL=[],CHP='',CHR=[];
 async function loadChat(){try{const r=await rpc('admin_chat_threads',{p_pass:PASS});CHL=r.status=='ok'?r.rows:CHL}catch(e){}}
 async function openThread(ph){CHP=ph;try{const r=await rpc('admin_chat_get',{p_pass:PASS,p_phone:ph});CHR=r.status=='ok'?r.rows:[]}catch(e){CHR=[]}await loadChat();drawChat()}
@@ -94,7 +110,7 @@ PAYS.forEach(x=>{const d=document.createElement('div');d.className='row';d.inner
 if(x.status=='pending'){mk('✅ تفعيل شهرين','',()=>{if(confirm('تأكدت إن التحويل وصل؟ تفعيل '+x.phone))act('admin_pay_approve',{p_id:x.id,p_days:60},'تم التفعيل')});mk('+ شهر','g',()=>{if(confirm('تفعيل شهر؟'))act('admin_pay_approve',{p_id:x.id,p_days:30},'تم التفعيل')});mk('✖ رفض','rd',()=>act('admin_pay_reject',{p_id:x.id},'تم الرفض'))}
 const w=document.createElement('a');w.className='btn wa';w.textContent='💬 واتساب';w.href='https://wa.me/'+x.phone;w.target='_blank';w.rel='noopener';ac.appendChild(w);L.appendChild(d)});
 document.getElementById('pq1').onclick=()=>act('admin_set_payreq',{p_on:!SET.payreq},SET.payreq?'تم الإيقاف':'تم التشغيل');document.getElementById('rf').onclick=()=>load();document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};bindTabs()}
-function drawTab(){TAB=='chat'?(CHP='',loadChat().then(drawChat)):TAB=='kw'?drawKw():TAB=='pay'?drawPay():TAB=='fb'?drawFb():TAB=='ann'?drawAnn():TAB=='set'?drawSet():draw()}
+function drawTab(){TAB=='act'?loadAct().then(drawAct):TAB=='chat'?(CHP='',loadChat().then(drawChat)):TAB=='kw'?drawKw():TAB=='pay'?drawPay():TAB=='fb'?drawFb():TAB=='ann'?drawAnn():TAB=='set'?drawSet():draw()}
 function drawFb(){const lab={new:'جديدة',all:'الكل',report:'🚩 بلاغات',feedback:'💬 آراء'};
 const cnt={new:FB.filter(x=>!x.handled).length,all:FB.length,report:FB.filter(x=>x.kind=='report').length,feedback:FB.filter(x=>x.kind=='feedback').length};
 const list=FB.filter(x=>FF=='all'||(FF=='new'&&!x.handled)||x.kind==FF);
