@@ -34,7 +34,7 @@ try{sessionStorage.setItem('adm',PASS)}catch(e){}ROWS=r.rows||[];if(r.now)SOFF=D
 function draw(){const c={all:ROWS.length,trial:0,paid:0,expired:0,blocked:0,dup:0};ROWS.forEach(r=>{c[kind(r)]++;if(r.dev_n>1)c.dup++});
 const lab={all:'الكل',trial:'تجربة',paid:'مدفوع',expired:(SET.mode=='free'?'مجاني':'منتهي'),blocked:'موقوف',dup:'⚠️ جهاز مكرر'};
 const onlineL=ROWS.filter(r=>onl(r.last_seen)).sort((a,b)=>Date.parse(b.last_seen)-Date.parse(a.last_seen));
-const list=ROWS.filter(r=>(FLT=='all'||(FLT=='dup'?r.dev_n>1:kind(r)==FLT))&&(!QS||r.phone.includes(QS)));
+const QN=String(QS||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,''); const list=ROWS.filter(r=>(FLT=='all'||(FLT=='dup'?r.dev_n>1:kind(r)==FLT))&&(!QN||String(r.phone).includes(QN)));
 A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>بواسطة: أسعد بن سعيد الحارثي · v5 · <span id=lu></span></div>${tabs()}
 <div class=row id=onl style="border:2px solid var(--ok)"><b>🟢 متصلون الآن (${onlineL.length})</b><div id=onll style="margin-top:6px"></div></div>
 <div class=stats><div class=st><b>${c.all}</b><span>الإجمالي</span></div><div class=st><b>${c.paid}</b><span>مدفوع</span></div><div class=st><b>${c.trial}</b><span>تجربة</span></div><div class=st><b>${c.expired}</b><span>${SET.mode=='free'?'مجاني':'منتهي'}</span></div><div class=st><b>${ROWS.filter(r=>onl(r.last_seen)).length}</b><span>🟢 متصل</span></div></div>
