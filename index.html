@@ -116,7 +116,7 @@ function trNode(root){if(lang!='en')return;busy=true;const w=document.createTree
 arr.forEach(n=>{const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});root.querySelectorAll('[placeholder]').forEach(e=>{const v=tr(e.placeholder);if(v!==e.placeholder)e.placeholder=v});busy=false}
 const mo=new MutationObserver(()=>{if(busy||lang!='en')return;mo.disconnect();trNode(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true})});
 mo.observe(document.body,{childList:true,subtree:true,characterData:true});
-function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang=='en'?'ltr':'rtl';document.querySelectorAll('.lgb').forEach(b=>b.textContent=lang=='en'?'عربي':'EN');const f=document.getElementById('ftt');if(f)f.textContent=lang=='en'?'An independent training app for review and practice':'تطبيق تدريبي مستقل للمراجعة والتدرّب'}
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang=='en'?'ltr':'rtl';document.querySelectorAll('.lgb').forEach(b=>b.textContent=lang=='en'?'عربي':'EN');const nh=document.querySelector('#bn [data-t=home]'),nm=document.querySelector('#bn [data-t=more]');if(nh)nh.textContent=lang=='en'?'🏠 Home':'🏠 الرئيسية';if(nm){const bg=nm.querySelector('.bdg');nm.textContent=(lang=='en'?'☰ More':'☰ المزيد');if(bg)nm.insertBefore(bg,nm.firstChild)}const f=document.getElementById('ftt');if(f)f.textContent=lang=='en'?'An independent training app for review and practice':'تطبيق تدريبي مستقل للمراجعة والتدرّب'}
 ['landing','menu','menuL3','menuL3C','menuL4','menuL4P','menuL4E','menuL4C','menuPP','menuEQ','home','show','review','res','histScreen'].forEach(n=>{const f=window[n];window[n]=function(...a){last={n,a};const r=f.apply(this,a);applyLang();trNode(document.body);return r}});
 document.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.contains('lgb')){lang=lang=='en'?'ar':'en';try{localStorage.setItem('pp3lang',lang)}catch(x){}if(last)window[last.n](...last.a)}});
 const _zoom=zoom;window.zoom=function(el){_zoom(el);trNode(document.body)};
@@ -326,7 +326,7 @@ document.getElementById('mm').textContent=msg||DEFMSG;mrf.onclick=()=>gate();mow
 let ANN=[];try{ANN=JSON.parse(localStorage.getItem('pp3ann'))||[]}catch(e){}
 const seenGet=()=>{try{return JSON.parse(localStorage.getItem('pp3seen'))||[]}catch(e){return[]}};
 const unreadN=()=>{const s=seenGet();return ANN.filter(a=>!s.includes(a.id)).length};
-function setBadge(){const n=unreadN(),b=document.querySelector('#bn [data-t=more]');if(!b)return;const want=n?'●'+n:'';if(b.dataset.n===String(n))return;b.dataset.n=n;b.innerHTML=(n?'<span class=bdg>'+n+'</span>':'')+'☰ المزيد'}
+function setBadge(){const n=unreadN(),b=document.querySelector('#bn [data-t=more]');if(!b)return;const want=n?'●'+n:'';if(b.dataset.n===String(n))return;b.dataset.n=n;b.innerHTML=(n?'<span class=bdg>'+n+'</span>':'')+(lang=='en'?'☰ More':'☰ المزيد')}
 function annBanner(){const old=document.getElementById('annb');if(old)old.remove();const n=unreadN();if(!n||document.body.dataset.scr!='menu')return;
 A.insertAdjacentHTML('afterbegin','<button class=o id=annb style="text-align:start;direction:inherit;border:2px solid var(--gold);margin:0 0 8px"></button>');
 const b=document.getElementById('annb');b.textContent='📢 لديك '+n+' رسالة جديدة · اضغط للقراءة';b.onclick=()=>annUI();trNode(b)}
