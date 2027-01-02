@@ -69,14 +69,14 @@ function fmtMin(m){m=+m||0;const h=Math.floor(m/60);return h?h+' س '+(m%60)+' �
 function drawAct(){
 A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>بواسطة: أسعد بن سعيد الحارثي · v5 · <span id=lu></span></div>${tabs()}<div class=top><button id=rf class=g>🔄 تحديث</button><button id=lo class=g>خروج</button></div><div id=abody></div>`;
 const B=document.getElementById('abody');
-const S=[['mins','⏱ الأكثر وقتاً'],['days','📅 الأكثر أياماً'],['best','🔥 أطول استمرار'],['cur','⚡ مستمر الآن']];
-B.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px">'+S.map(x=>`<button class="${ACTS==x[0]?'':'g'}" data-s="${x[0]}" style="flex:1;min-width:120px">${x[1]}</button>`).join('')+'</div><div class=sub style="margin-bottom:8px">يُحسب النشاط من لحظة تشغيل ملف activity_setup.sql. كل نبضة ≈ دقيقة والتطبيق مفتوح.</div><div id=al></div>';
+const S=[['mins','⏱ الأكثر وقتاً'],['p3','🎯 الأكثر Level 3'],['p4','🚀 الأكثر Level 4'],['days','📅 الأكثر أياماً'],['best','🔥 أطول استمرار'],['cur','⚡ مستمر الآن']];
+B.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px">'+S.map(x=>`<button class="${ACTS==x[0]?'':'g'}" data-s="${x[0]}" style="flex:1;min-width:120px">${x[1]}</button>`).join('')+'</div><div class=sub style="margin-bottom:8px">يُحسب النشاط من لحظة تشغيل ملف activity_setup.sql. كل نبضة ≈ دقيقة والتطبيق مفتوح. وقت Level 3 و Level 4 يُحسب من لحظة تشغيل level_activity_setup.sql.</div><div id=al></div>';
 const L=document.getElementById('al');
 if(ACTR.err){L.innerHTML='<div class=row style="color:var(--no)">تعذّر التحميل ('+ACTR.err+'). تأكد أنك شغّلت activity_setup.sql في Supabase.</div>'}
 else if(!ACTR.length){L.innerHTML='<p style="opacity:.7;text-align:center">لا توجد بيانات بعد — تظهر بعد أن يستخدم الأعضاء التطبيق.</p>'}
 else{[...ACTR].sort((x,y)=>(+y[ACTS]||0)-(+x[ACTS]||0)||(+y.mins||0)-(+x.mins||0)).slice(0,25).forEach((x,i)=>{const d=document.createElement('div');d.className='row';
  const p=document.createElement('div');p.className='ph';p.textContent=(['🥇','🥈','🥉'][i]||'#'+(i+1))+'  📱 '+x.phone+(x.paid_until&&Date.parse(x.paid_until)>Date.now()?'  💳':'');
- const m=document.createElement('div');m.className='meta';m.textContent='⏱ '+fmtMin(x.mins)+' · 📅 '+x.days+' يوم · 🔥 أطول سلسلة '+x.best+' · ⚡ الحالية '+x.cur+' · آخر نشاط '+x.last_day;d.append(p,m);L.appendChild(d)})}
+ const m=document.createElement('div');m.className='meta';m.textContent='⏱ '+fmtMin(x.mins)+((+x.p3||+x.p4)?' · 🎯 L3: '+fmtMin(x.p3)+' · 🚀 L4: '+fmtMin(x.p4):'')+' · 📅 '+x.days+' يوم · 🔥 أطول سلسلة '+x.best+' · ⚡ الحالية '+x.cur+' · آخر نشاط '+x.last_day;d.append(p,m);L.appendChild(d)})}
 B.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ACTS=b.dataset.s;drawAct()});
 document.getElementById('rf').onclick=()=>loadAct().then(drawAct);document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};bindTabs()}
 let CHL=[],CHP='',CHR=[];

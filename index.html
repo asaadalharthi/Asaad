@@ -425,9 +425,13 @@ TR.unshift([/متصل حالياً:/g,'Online now:'],[/أول مرة؟ اكتب 
 TR.unshift([/▶ اسمع الشرح/g,'▶ Listen to explanation'],[/⏹ إيقاف/g,'⏹ Stop'],[/اختر المستوى/g,'Choose a level'],[/Level (\d) — اختر القسم/g,'Level $1 — Choose a section'],[/↩ تغيير المستوى/g,'↩ Change level'],[/(\d+) سؤال · P&P \+ Equipment/g,'$1 questions · P&P + Equipment'],[/(\d+) سؤال · P&P$/g,'$1 questions · P&P'],[/قريباً بإذن الله/g,'Coming soon, God willing'],[/^قريباً$/g,'Coming soon']);
 landing();
 
+/* تتبّع المستوى الحالي (3 أو 4) للوحة الإدارة */
+var LVL=0;(function(){const a=menuL3,b=menuL4,c=menu;menuL3=function(){LVL=3;return a.apply(this,arguments)};menuL4=function(){LVL=4;return b.apply(this,arguments)};menu=function(){LVL=0;return c.apply(this,arguments)}})();
 /* heartbeat: يُحدّث «آخر ظهور» كل دقيقة أثناء فتح التطبيق */
 (function(){const ping=()=>{try{if(DEMO||document.hidden)return;const s=lsget();if(!s||!s.phone||!s.pin)return;
-fetch(CFG.URL+'/rest/v1/rpc/app_ping',{method:'POST',headers:HDR(),body:JSON.stringify({p_phone:s.phone,p_pin:s.pin})}).catch(()=>{})}catch(e){}};
+const P=(b)=>fetch(CFG.URL+'/rest/v1/rpc/app_ping',{method:'POST',headers:HDR(),body:JSON.stringify(b)});
+const L=(typeof LVL!=='undefined'&&(LVL==3||LVL==4))?LVL:null;
+if(L)P({p_phone:s.phone,p_pin:s.pin,p_lvl:L}).then(r=>{if(!r.ok)P({p_phone:s.phone,p_pin:s.pin}).catch(()=>{})}).catch(()=>{});else P({p_phone:s.phone,p_pin:s.pin}).catch(()=>{})}catch(e){}};
 setInterval(ping,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});setTimeout(ping,4000)})();
 
 try{if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch(e){}
