@@ -60,7 +60,7 @@ document.getElementById('rf').onclick=()=>load();document.getElementById('lo').o
 document.getElementById('q').oninput=e=>{QS=e.target.value.replace(/\D/g,'');draw();const q=document.getElementById('q');q.focus();q.setSelectionRange(QS.length,QS.length)};
 document.querySelectorAll('.chip').forEach(x=>x.onclick=()=>{FLT=x.dataset.k;draw()});bindTabs()}
 
-const tabs=()=>`<div class=tabs><span class="tab ${TAB=='sub'?'on':''}" data-t=sub>👥 المشتركون</span><span class="tab ${TAB=='fb'?'on':''}" data-t=fb>💬 الرسائل (${FB.filter(x=>!x.handled).length})</span><span class="tab ${TAB=='act'?'on':''}" data-t=act>🏆 النشاط</span><span class="tab ${TAB=='chat'?'on':''}" data-t=chat>🗨️ محادثات${CHL.reduce((s,x)=>s+(+x.unread||0),0)?' ('+CHL.reduce((s,x)=>s+(+x.unread||0),0)+')':''}</span><span class="tab ${TAB=='pay'?'on':''}" data-t=pay>💳 الدفع (${PAYS.filter(x=>x.status=='pending').length})</span><span class="tab ${TAB=='kw'?'on':''}" data-t=kw>🔑 مفتاحية (${KWL.length})</span><span class="tab ${TAB=='ann'?'on':''}" data-t=ann>📢 إعلانات</span><span class="tab ${TAB=='set'?'on':''}" data-t=set>⚙️ إعدادات</span></div>`;
+const tabs=()=>`<div class=tabs><span class="tab ${TAB=='sub'?'on':''}" data-t=sub>👥 المشتركون</span><span class="tab ${TAB=='fb'?'on':''}" data-t=fb>💬 الرسائل (${FB.filter(x=>!x.handled).length})</span><span class="tab ${TAB=='act'?'on':''}" data-t=act>🏆 النشاط</span><span class="tab ${TAB=='ex'?'on':''}" data-t=ex>📝 الاختبارات</span><span class="tab ${TAB=='chat'?'on':''}" data-t=chat>🗨️ محادثات${CHL.reduce((s,x)=>s+(+x.unread||0),0)?' ('+CHL.reduce((s,x)=>s+(+x.unread||0),0)+')':''}</span><span class="tab ${TAB=='pay'?'on':''}" data-t=pay>💳 الدفع (${PAYS.filter(x=>x.status=='pending').length})</span><span class="tab ${TAB=='kw'?'on':''}" data-t=kw>🔑 مفتاحية (${KWL.length})</span><span class="tab ${TAB=='ann'?'on':''}" data-t=ann>📢 إعلانات</span><span class="tab ${TAB=='set'?'on':''}" data-t=set>⚙️ إعدادات</span></div>`;
 const bindTabs=()=>document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{TAB=t.dataset.t;drawTab()});
 let PAYS=[],KWL=[];
 let ACTR=[],ACTS='mins';
@@ -79,6 +79,26 @@ else{[...ACTR].sort((x,y)=>(+y[ACTS]||0)-(+x[ACTS]||0)||(+y.mins||0)-(+x.mins||0
  const m=document.createElement('div');m.className='meta';m.textContent='⏱ '+fmtMin(x.mins)+((+x.p3||+x.p4)?' · 🎯 L3: '+fmtMin(x.p3)+' · 🚀 L4: '+fmtMin(x.p4):'')+' · 📅 '+x.days+' يوم · 🔥 أطول سلسلة '+x.best+' · ⚡ الحالية '+x.cur+' · آخر نشاط '+x.last_day;d.append(p,m);L.appendChild(d)})}
 B.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ACTS=b.dataset.s;drawAct()});
 document.getElementById('rf').onclick=()=>loadAct().then(drawAct);document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};bindTabs()}
+let EXR=[],EXF='all';
+const EXN={pp:'P&P (Level 3)',eq:'Equipment (Level 3)',l3c:'Calculation (Level 3)',l4p:'P&P (Level 4)',l4e:'Equipment (Level 4)',l4c:'Calculation (Level 4)'};
+async function loadEx(){try{const r=await rpc('admin_exam_results',{p_pass:PASS});EXR=r.status=='ok'?r.rows:[];EXR.err=r.status=='ok'?'':(r.status||'error')}catch(e){EXR=[];EXR.err='offline'}}
+function drawEx(){
+A.innerHTML=`<h1>📊 لوحة الإدارة</h1><div class=sub>بواسطة: أسعد بن سعيد الحارثي · v5 · <span id=lu></span></div>${tabs()}<div class=top><button id=rf class=g>🔄 تحديث</button><button id=lo class=g>خروج</button></div><div id=ebody></div>`;
+const B=document.getElementById('ebody');
+const F=[['all','الكل'],...Object.keys(EXN).map(k=>[k,EXN[k]])];
+B.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px">'+F.map(x=>`<button class="${EXF==x[0]?'':'g'}" data-f="${x[0]}" style="flex:1;min-width:110px">${x[1]}</button>`).join('')+'</div><div class=sub style="margin-bottom:8px">نتائج الاختبارات التجريبية اليومية، من لحظة تشغيل exam_results_setup.sql. آخر نتيجة لكل اختبار في اليوم.</div><div id=el></div>';
+const L=document.getElementById('el');
+if(EXR.err){L.innerHTML='<div class=row style="color:var(--no)">تعذّر التحميل ('+EXR.err+'). تأكد أنك شغّلت exam_results_setup.sql في Supabase.</div>'}
+else{const R=EXR.filter(x=>EXF=='all'||x.exam==EXF);
+ if(!R.length)L.innerHTML='<p style="opacity:.7;text-align:center">لا توجد نتائج بعد — تظهر بعد أن يُنهي الأعضاء اختباراً تجريبياً.</p>';
+ else{const avg=Math.round(R.reduce((s,x)=>s+x.score/x.total*100,0)/R.length);L.innerHTML=`<div class=row style="text-align:center"><b>${R.length}</b> نتيجة · المتوسط <b>${avg}%</b></div>`;
+ R.forEach(x=>{const p=Math.round(x.score/x.total*100),c=p>=75?'var(--ok)':p>=50?'#f59e0b':'var(--no)';const d=document.createElement('div');d.className='row';
+  const a=document.createElement('div');a.className='ph';a.textContent='📱 '+x.phone;
+  const b=document.createElement('div');b.className='meta';b.textContent=(EXN[x.exam]||x.exam)+' · '+x.day+' · '+ago(x.taken_at);
+  const s=document.createElement('div');s.style.cssText='font-weight:800;font-size:18px;color:'+c;s.textContent=p+'%  ('+x.score+' / '+x.total+')';
+  d.append(a,s,b);L.appendChild(d)})}}
+B.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{EXF=b.dataset.f;drawEx()});
+document.getElementById('rf').onclick=()=>loadEx().then(drawEx);document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};bindTabs()}
 let CHL=[],CHP='',CHR=[];
 async function loadChat(){try{const r=await rpc('admin_chat_threads',{p_pass:PASS});CHL=r.status=='ok'?r.rows:CHL}catch(e){}}
 async function openThread(ph){CHP=ph;try{const r=await rpc('admin_chat_get',{p_pass:PASS,p_phone:ph});CHR=r.status=='ok'?r.rows:[]}catch(e){CHR=[]}await loadChat();drawChat()}
@@ -110,7 +130,7 @@ PAYS.forEach(x=>{const d=document.createElement('div');d.className='row';d.inner
 if(x.status=='pending'){mk('✅ تفعيل شهرين','',()=>{if(confirm('تأكدت إن التحويل وصل؟ تفعيل '+x.phone))act('admin_pay_approve',{p_id:x.id,p_days:60},'تم التفعيل')});mk('+ شهر','g',()=>{if(confirm('تفعيل شهر؟'))act('admin_pay_approve',{p_id:x.id,p_days:30},'تم التفعيل')});mk('✖ رفض','rd',()=>act('admin_pay_reject',{p_id:x.id},'تم الرفض'))}
 const w=document.createElement('a');w.className='btn wa';w.textContent='💬 واتساب';w.href='https://wa.me/'+x.phone;w.target='_blank';w.rel='noopener';ac.appendChild(w);L.appendChild(d)});
 document.getElementById('pq1').onclick=()=>act('admin_set_payreq',{p_on:!SET.payreq},SET.payreq?'تم الإيقاف':'تم التشغيل');document.getElementById('rf').onclick=()=>load();document.getElementById('lo').onclick=()=>{PASS='';try{sessionStorage.removeItem('adm')}catch(e){}loginUI()};bindTabs()}
-function drawTab(){TAB=='act'?loadAct().then(drawAct):TAB=='chat'?(CHP='',loadChat().then(drawChat)):TAB=='kw'?drawKw():TAB=='pay'?drawPay():TAB=='fb'?drawFb():TAB=='ann'?drawAnn():TAB=='set'?drawSet():draw()}
+function drawTab(){TAB=='ex'?loadEx().then(drawEx):TAB=='act'?loadAct().then(drawAct):TAB=='chat'?(CHP='',loadChat().then(drawChat)):TAB=='kw'?drawKw():TAB=='pay'?drawPay():TAB=='fb'?drawFb():TAB=='ann'?drawAnn():TAB=='set'?drawSet():draw()}
 function drawFb(){const lab={new:'جديدة',all:'الكل',report:'🚩 بلاغات',feedback:'💬 آراء'};
 const cnt={new:FB.filter(x=>!x.handled).length,all:FB.length,report:FB.filter(x=>x.kind=='report').length,feedback:FB.filter(x=>x.kind=='feedback').length};
 const list=FB.filter(x=>FF=='all'||(FF=='new'&&!x.handled)||x.kind==FF);

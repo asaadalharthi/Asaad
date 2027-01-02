@@ -333,7 +333,7 @@ document.getElementById('xp').onclick=()=>{if(ci>0){ci--;xSave();exam();scrollTo
 document.getElementById('xs').onclick=()=>{xSave();menu()};
 document.getElementById('xf').onclick=()=>{const u=Q.filter((_,k)=>!xDone(k)).length;if(u&&!confirm('باقي '+u+' سؤال بدون إجابة (الدوائر الحمراء). لو أنهيت الآن تُحسب خطأ. تبغى تنهي الاختبار؟'))return;ans=EA.map(a=>a||[]);i=N;sv();rec();res();scrollTo(0,0)};
 bindStar(q);bindTr(q);bindRp(q);xCirc();const ac=A.querySelector('.xc.c');if(ac&&ac.scrollIntoView)try{ac.scrollIntoView({block:'nearest'})}catch(e){}}
-function recDaily(){const k='pp3dhist_'+base.exam;let hh=[];try{hh=JSON.parse(localStorage.getItem(k))||[]}catch(e){}let sc=0;for(let q=0;q<Q.length;q++)if(okA(Q[q],ans[q]))sc++;hh.push({d:dayStr(),sc,m:Q.length});try{localStorage.setItem(k,JSON.stringify(hh.slice(-60)))}catch(e){}}
+function recDaily(){const k='pp3dhist_'+base.exam;let hh=[];try{hh=JSON.parse(localStorage.getItem(k))||[]}catch(e){}let sc=0;for(let q=0;q<Q.length;q++)if(okA(Q[q],ans[q]))sc++;hh.push({d:dayStr(),sc,m:Q.length});try{localStorage.setItem(k,JSON.stringify(hh.slice(-60)))}catch(e){}try{sendExam(base.exam,sc,Q.length)}catch(e){}}
 function dmsg(sc,m,done){if(!(base&&base.daily&&done&&!K.includes('_retry')))return'';const p=Math.round(sc/m*100);
 const T=[[90,'🏆','ممتاز! أداؤك يعكس تحضيراً قوياً. استمر على هذا المستوى وأنت جاهز بإذن الله.'],[75,'👏','أداء رائع! أنت قريب جداً من الإتقان، راجع الأخطاء القليلة وثبّتها.'],[60,'💪','نتيجة جيدة وتحتاج لمسة أخيرة. راجع أخطاءك واستمر، فالتحسّن واضح.'],[0,'🌱','لا تقلق، كل خطأ درس يقرّبك من النجاح. راجع أسئلتك الخاطئة بتركيز وعُد غداً أقوى.']].find(x=>p>=x[0]);
 return `<div class="r rr" style="border:2px solid var(--ac);line-height:1.9"><div style="font-size:19px;font-weight:700">${T[1]} ${T[2]}</div><div style="opacity:.8;margin-top:6px">🌙 يتجدد الاختبار غداً بأسئلة جديدة. الاستمرارية سر النجاح!</div></div>`}
@@ -427,6 +427,13 @@ landing();
 
 /* تتبّع المستوى الحالي (3 أو 4) للوحة الإدارة */
 var LVL=0;(function(){const a=menuL3,b=menuL4,c=menu;menuL3=function(){LVL=3;return a.apply(this,arguments)};menuL4=function(){LVL=4;return b.apply(this,arguments)};menu=function(){LVL=0;return c.apply(this,arguments)}})();
+/* إرسال نتيجة الاختبار التجريبي للوحة الإدارة (مع إعادة المحاولة لاحقاً لو فشل) */
+function exQ(){try{return JSON.parse(localStorage.getItem('wct_px'))||[]}catch(e){return[]}}
+function exSave(a){try{localStorage.setItem('wct_px',JSON.stringify(a.slice(-20)))}catch(e){}}
+function exPost(x,s){return fetch(CFG.URL+'/rest/v1/rpc/submit_exam',{method:'POST',headers:HDR(),body:JSON.stringify({p_phone:s.phone,p_pin:s.pin,p_exam:x.e,p_score:x.s,p_total:x.t})}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(!j||j.status=='denied'||j.status=='bad')return true;return j.status=='ok'})}
+function sendExam(e,sc,t){if(DEMO)return;const a=exQ();a.push({e,s:sc,t,d:dayStr()});exSave(a);exFlush()}
+var exBusy=false;function exFlush(){if(exBusy)return;const s=lsget();if(!s||!s.phone||!s.pin)return;const a=exQ();if(!a.length)return;exBusy=true;const x=a[0];exPost(x,s).then(ok=>{const b=exQ();if(ok)b.shift();exSave(b);exBusy=false;if(ok&&b.length)exFlush()}).catch(()=>{exBusy=false})}
+setInterval(()=>{try{exFlush()}catch(e){}},60000);
 /* heartbeat: يُحدّث «آخر ظهور» كل دقيقة أثناء فتح التطبيق */
 (function(){const ping=()=>{try{if(DEMO||document.hidden)return;const s=lsget();if(!s||!s.phone||!s.pin)return;
 const P=(b)=>fetch(CFG.URL+'/rest/v1/rpc/app_ping',{method:'POST',headers:HDR(),body:JSON.stringify(b)});
